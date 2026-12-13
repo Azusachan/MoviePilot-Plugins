@@ -20,6 +20,12 @@ class MikanSourceDefinition(SearchSourceDefinition):
     order = 60
 
     @classmethod
+    def get_search_timeout(cls, config: Mapping[str, Any], default: float = 60.0) -> float:
+        # A title lookup includes multiple paced requests for aliases and groups.
+        request_timeout = super().get_search_timeout(config, default)
+        return min(180.0, max(90.0, request_timeout * 3))
+
+    @classmethod
     def configure_owner(cls, owner: Any, config: Mapping[str, Any]) -> None:
         value = lambda key, default=None: cls.config_value(owner.__dict__, key, default)
         owner._mikan_base_url = str(

@@ -32,7 +32,7 @@ def fansub_priority(title):
     if re.search(r"[^\s\[\]]{2,}(?:字幕组|字幕組|字幕社|字幕屋)", tags):
         return 100
     # Recognized subtitle-bearing release groups are fallbacks, not preferred translators.
-    if re.search(r"\b(?:LoliHouse|ANi|KissSub|Comicat|Romanticat|64bitsub)\b", tags, re.I):
+    if re.search(r"\b(?:LoliHouse|ANi|KissSub|Comicat|Romanticat|64bitsub|UHA-WINGS)\b", tags, re.I):
         return 100
     return None
 

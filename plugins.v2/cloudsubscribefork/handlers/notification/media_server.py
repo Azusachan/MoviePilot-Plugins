@@ -2,7 +2,8 @@
 
 import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from urllib.parse import urlencode
 from threading import RLock, Timer
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Set
@@ -477,6 +478,29 @@ class MediaServerNotifier:
             return False
         return True
 
+    @staticmethod
+    def _refresh_plex(instance, items):
+        plex = getattr(instance, "_plex", None)
+        if not plex or not all(PureWindowsPath(item.target_path).drive for item in items):
+            return instance.refresh_library_by_items(items)
+        roots = [(PureWindowsPath(location), section.key)
+                 for section in plex.library.sections() for location in section.locations]
+        scans = set()
+        for item in items:
+            folder = PureWindowsPath(item.target_path)
+            matches = [(root, key) for root, key in roots if folder.is_relative_to(root)]
+            if not matches or ".." in folder.parts:
+                logger.warning(f"Plex 未找到对应的 Windows 媒体库：{folder}")
+                return False
+            root, key = max(matches, key=lambda pair: len(pair[0].parts))
+            # Include the show folder so Plex discovers new seasons and series.
+            target = folder.parent if folder.parent.is_relative_to(root) else root
+            scans.add((key, str(target)))
+        for key, target in sorted(scans):
+            plex.query(f"/library/sections/{key}/refresh?" + urlencode({"path": target}))
+            logger.info(f"Plex 已提交目录扫描：{key} - {target}")
+        return bool(scans)
+
     def _refresh_service(
             self,
             name: str,
@@ -490,6 +514,8 @@ class MediaServerNotifier:
             future = self._refresh_executor.submit(
                 self._refresh_emby_entries, name, service, entries
             )
+        elif service.type == "plex":
+            future = self._refresh_executor.submit(self._refresh_plex, service.instance, items)
         else:
             future = self._refresh_executor.submit(
                 service.instance.refresh_library_by_items, items

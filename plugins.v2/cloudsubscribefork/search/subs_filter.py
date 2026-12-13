@@ -259,6 +259,8 @@ def release_titles(title: str) -> List[str]:
     """Keep bracketed media names, but never use group/episode/encoding tags as aliases."""
     text = str(title or "").strip()
     text = re.sub(r"^[^★☆\[【]{2,60}(?:字幕组|字幕組|字幕社|字幕屋)\s*[★☆]", "", text)
+    text = re.sub(r"^【([^】]+)】", r"[\1]", text)
+    text = re.sub(r"^(\[[^\]]+\])\s*[★☆]\s*(?:\d{1,2}月新番)?[★☆]?", r"\1", text)
     text = text.split("★", 1)[0].split("☆", 1)[0]
     clean = re.sub(r"^(?:\s*\[[^\]]*\]\s*)+", "", text)
     clean = re.sub(r"\.(?:mkv|mp4|avi|ts|m2ts)$", "", clean, flags=re.I)
@@ -281,6 +283,7 @@ def release_titles(title: str) -> List[str]:
             continue
         if re.fullmatch(r"(?:CHS|CHT|BIG5|GB|SC|TC|ZH|CHI|ZHO|JPN|ENG)(?:[&+ /].*)?|\d+(?:v\d+)?|\d+[-~～]\d+.*", tag, re.I):
             continue
+        tag = re.sub(r"(?<=[\u3400-\u9fff])_(?=[A-Za-z])", "/", tag)
         names.extend(part.strip() for part in tag.split("/") if part.strip())
     return names
 
@@ -395,6 +398,13 @@ def is_pack_release(title: str, episodes: Optional[List[int]] = None) -> bool:
     return False
 
 
+def _group_identity(group: str) -> str:
+    aliases = {"喵萌奶茶屋": "nekomoe kissaten", "星空字幕组": "xksub",
+               "悠哈璃羽字幕社": "uha-wings", "动漫国字幕组": "dmg"}
+    names = [part.strip().casefold() for part in group.split("&")]
+    return "&".join(aliases.get(name, name) for name in names)
+
+
 def anime_file_candidates(
         files: List[Dict[str, Any]],
         release_title: str,
@@ -422,9 +432,9 @@ def anime_file_candidates(
         file_group = extract_fansub_from_title(name)
         if (
                 release_group and file_group
-                and release_group.casefold() == file_group.casefold()
+                and _group_identity(release_group) == _group_identity(file_group)
                 and fansub_priority(release_title, config={**(config or {}), "_target_season": season}, prefix=prefix) is not None
-                and re.search(r"\b(?:SRT|ASS)x[1-9]\d*\b", name, re.I)
+                and re.search(r"\b(?:(?:SRT|ASS)x[1-9]\d*|JP(?:TC|SC))\b", name, re.I)
         ):
             policy_name += " [CHS]"
         if (

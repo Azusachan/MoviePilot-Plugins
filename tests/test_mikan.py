@@ -38,6 +38,21 @@ namespace['parse_rows'] = lambda html, base_url: native_parse_rows(SimpleNamespa
 
 
 class MikanTests(unittest.TestCase):
+    def test_translated_group_and_embedded_subtitles(self):
+        for release, name in [
+            ("[喵萌奶茶屋&LoliHouse] 跃动青春 / Skip to Loafer [01-12][简繁日内封]",
+             "[Nekomoe kissaten&LoliHouse] Skip to Loafer - 01 [1080p ASSx2].mkv"),
+            ("【喵萌奶茶屋】★04月新番★[我内心的糟糕念头/Boku no Kokoro no Yabai Yatsu][01-12][繁日双语]",
+             "[Nekomoe kissaten][Boku no Kokoro no Yabai Yatsu][01][1080p][JPTC].mp4"),
+            ("【悠哈璃羽字幕社】[彻夜之歌_Yofukashi no Uta][13][CHT]",
+             "[UHA-WINGS][Yofukashi no Uta][01][1080p][CHT].mp4"),
+        ]:
+            with self.subTest(name=name):
+                good = {"name": name}
+                bad = {"name": name.replace("[1080p", "[无字幕][1080p")}
+                found = namespace["anime_file_candidates"]([good, bad], release, 1, [1])
+                self.assertEqual(found[1], [good])
+
     def test_immutable_cloud_file_is_preserved(self):
         spec=importlib.util.spec_from_file_location('file_parser_test',SEARCH.parent/'utils/file_parser.py')
         parser=importlib.util.module_from_spec(spec)

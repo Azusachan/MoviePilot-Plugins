@@ -28,6 +28,23 @@ _media_server = load_module(
 MediaServerNotifier = _media_server.MediaServerNotifier
 
 
+class TestWindowsPlexRefresh(unittest.TestCase):
+    def test_windows_paths_are_deduplicated_per_series(self):
+        from urllib.parse import parse_qs, urlsplit
+
+        instance = MagicMock()
+        instance._plex.library.sections.return_value = [
+            types.SimpleNamespace(key="2", locations=[r"D:\动画\日番"]),
+        ]
+        items = [types.SimpleNamespace(target_path=f"D:/动画/日番/{name}/Season 1")
+                 for name in ("A & B", "A & B", "C")]
+        self.assertTrue(MediaServerNotifier._refresh_plex(instance, items))
+        urls = [urlsplit(call.args[0]) for call in instance._plex.query.call_args_list]
+        self.assertEqual([url.path for url in urls], ["/library/sections/2/refresh"] * 2)
+        self.assertEqual([parse_qs(url.query)["path"][0] for url in urls],
+                         [r"D:\动画\日番\A & B", r"D:\动画\日番\C"])
+
+
 class TestEntryFullyDeleted(unittest.TestCase):
     def test_partial_file_deletion_keeps_item(self):
         """部分删除：只上报具体文件时不得移除媒体库条目。"""
