@@ -1937,6 +1937,8 @@ class PostprocessService(OwnerDelegator):
             target_file = moved_file
             item["moved_at"] = ctx.now
 
+        if ctx.organize_enabled:
+            item["cloud_file_path"] = f"{item['cloud_dir'].rstrip('/')}/{file_name}"
         context_key = self._media_context_key(item)
         cached_context = (
             ctx.media_context_cache.get(context_key) if context_key else None
@@ -2405,7 +2407,7 @@ class PostprocessService(OwnerDelegator):
             resource = item.get("resource") or {}
             if resource.get("source") in {"mikan", "animegarden"}:
                 candidates = anime_file_candidates(
-                    video_files,
+                    self._transfer_filter.select(video_files),
                     resource.get("title") or "",
                     normalize_season(season),
                     target_episodes,
@@ -2475,7 +2477,6 @@ class PostprocessService(OwnerDelegator):
             if source_suffix and not target_name.endswith(source_suffix):
                 target_name = f"{Path(target_name).stem}{source_suffix}"
             mode = str(item.get("upgrade_mode") or self._upgrade_mode)
-            organize_enabled = ctx.organize_enabled
             if is_upgrade and mode == "coexist":
                 target_name = self._coexist_target_name(
                     target_name, source_name, source_size, source_file.get("sha1") or ""
@@ -2574,6 +2575,7 @@ class PostprocessService(OwnerDelegator):
                 "year": mediainfo.year,
                 "image": mediainfo.get_poster_image(),
                 "file_name": target_name,
+                "cloud_file_path": f"{cloud_dir.rstrip('/')}/{target_name}",
             }
             if episode:
                 detail.update({"season": normalize_season(season), "episodes": [int(episode)]})
@@ -2792,6 +2794,7 @@ class PostprocessService(OwnerDelegator):
                 "year": mediainfo.year,
                 "image": mediainfo.get_poster_image(),
                 "file_name": final_name,
+                "cloud_file_path": f"{cloud_dir.rstrip('/')}/{final_name}",
             }
             if ep:
                 detail.update({"season": normalize_season(season), "episodes": [int(ep)]})
