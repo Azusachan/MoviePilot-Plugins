@@ -25,6 +25,7 @@ ensure_package("cloudsubscribefork.core").OwnerDelegator = OwnerDelegator
 mock_utils = ensure_package("cloudsubscribefork.utils")
 
 # 加载实际的 MediaFileParser
+load_module("cloudsubscribefork.utils.episodes", "plugins.v2/cloudsubscribefork/utils/episodes.py")
 MediaFileParser = load_module(
     "cloudsubscribefork.utils.file_parser",
     "plugins.v2/cloudsubscribefork/utils/file_parser.py",

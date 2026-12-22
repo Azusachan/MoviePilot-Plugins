@@ -109,7 +109,7 @@ class CloudSubscribeFork(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/odomu/MoviePilot-Plugins/main/icons/cloud.png"
     # 插件版本
-    plugin_version = "1.7.14.112.3049646085.20"
+    plugin_version = "1.7.15.123.1538612372.20"
     # 插件作者
     plugin_author = "odomu"
     # 作者主页
@@ -863,6 +863,13 @@ class CloudSubscribeFork(_PluginBase):
         self._local_resource_path = str(config.get("local_resource_path", "") or "").strip()
 
         self._organize_after_transfer = bool(config.get("organize_after_transfer", True))
+        for key, default in (("transfer_movie_min_mb", 500), ("transfer_episode_min_mb", 0), ("transfer_max_mb", 0)):
+            try:
+                value = max(0, int(config.get(key, default) or 0))
+            except (ValueError, TypeError):
+                value = default
+            setattr(self, f"_{key}", value)
+        self._transfer_exclude_words = str(config.get("transfer_exclude_words") or "")
         self._organize_subtitles = bool(config.get("organize_subtitles", True))
         self._subtitle_traditional_to_simplified = bool(config.get("subtitle_traditional_to_simplified", False))
         self._anime_pack_preferred = bool(config.get("anime_pack_preferred", True))

@@ -65,6 +65,7 @@ ensure_package_attrs("cloudsubscribefork.utils", FileMatcher=MagicMock(), MediaF
 register_package("cloudsubscribefork.handlers")
 register_package("cloudsubscribefork.handlers.sync")
 
+load_module("cloudsubscribefork.utils.episodes", "plugins.v2/cloudsubscribefork/utils/episodes.py")
 _sync_utils = load_module(
     "cloudsubscribefork.handlers.sync.utils",
     "plugins.v2/cloudsubscribefork/handlers/sync/utils.py",

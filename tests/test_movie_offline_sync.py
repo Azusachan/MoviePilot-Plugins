@@ -13,6 +13,7 @@ from plugin_env import (
     install_app_mocks,
     load_module,
     set_media_type,
+    load_module,
 )
 
 _SYNC_COMPONENTS = (
