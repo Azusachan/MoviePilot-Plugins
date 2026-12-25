@@ -78,6 +78,19 @@ class TestPanSouSearch(unittest.TestCase):
         http.post.return_value = response
         return self.client.request_search("嫁金钗", **kwargs)
 
+    def test_115_password_reaches_url_without_overwriting_existing_code(self):
+        rows = [row(1, "115"), row(2, "115")]
+        rows[1]["links"][0]["url"] += "?password=abcd"
+        groups = Service._normalize_results(rows, "嫁金钗", ["嫁金钗"], 2026, ["115"], 10)
+        self.assertEqual([v["url"] for v in next(iter(groups.values()))],
+                         ["https://example.com/1?password=1234", "https://example.com/2?password=abcd"])
+
+    def test_movie_collection_is_not_a_tv_series(self):
+        item = {"title": "同名作品系列八部全集1080P"}
+        self.assertFalse(Service._media_type_matches(item, "tv"))
+        self.assertTrue(Service._media_type_matches(item, "movie"))
+        self.assertTrue(Service._media_type_matches({"title": "同名作品 全8集"}, "tv"))
+
     def test_target_after_first_hundred_reaches_media_candidates(self):
         target = row(101, "guangya", description="2160p HEVC SDR", tags=["tv"])
         result = self.request({"results": [row(i) for i in range(100)] + [target]}, cloud_types=["guangya"])

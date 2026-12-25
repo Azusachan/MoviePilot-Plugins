@@ -165,6 +165,14 @@ class MikanSearchService:
 
         return results
 
+    @staticmethod
+    def _limit_candidates(rows, query, limit):
+        # Stable sort preserves fansub preferences within each group.
+        missing = set(getattr(query, "target_episodes", ()) or ())
+        if missing and len(rows) > limit:
+            rows = sorted(rows, key=lambda row: missing.isdisjoint(row.get("episodes") or ()))
+        return rows[:limit]
+
     def search(self, query: SearchQuery) -> List[Dict[str, Any]]:
         is_list_mode = bool(getattr(query, "resource_list_mode", False))
         strict_filter = not is_list_mode
@@ -190,7 +198,7 @@ class MikanSearchService:
                 if getattr(query, "result_limit", None)
                 else self._result_limit
             )
-            return normalized[:limit]
+            return self._limit_candidates(normalized, query, limit)
 
         # 2. 收集搜索标题候选
         explicit_keyword = str(getattr(query, "keyword", "") or "").strip()
@@ -277,7 +285,7 @@ class MikanSearchService:
             else self._result_limit
         )
         logger.info(f"[MIKAN] 去重后候选={len(normalized)}，返回上限={limit}")
-        return normalized[:limit]
+        return self._limit_candidates(normalized, query, limit)
 
     def clear_cache(self) -> int:
         with self._lock:

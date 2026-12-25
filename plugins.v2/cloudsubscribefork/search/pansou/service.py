@@ -12,7 +12,7 @@ from app.schemas.types import MediaType
 
 from ..magnet import clear_cache, normalize_magnets
 from ..mikan.titles import metadata_aliases, unique_titles
-from ..types import PANSOU_RESOURCE_TYPES, normalize_resource_type, resource_type_name
+from ..types import append_share_password, PANSOU_RESOURCE_TYPES, normalize_resource_type, resource_type_name
 from ...core import SearchQuery
 
 
@@ -244,6 +244,8 @@ class PanSouSearchService:
                 password = str(link.get("password") or "").strip()
                 if password:
                     candidate["password"] = password
+                    if resource_type == "115" and re.fullmatch(r"[A-Za-z0-9]{4}", password):
+                        candidate["url"] = append_share_password("115", candidate["url"], password)
                 group.append(candidate)
                 total_matched += 1
                 if total_matched >= hard_cap:
@@ -403,6 +405,12 @@ class PanSouSearchService:
             resource: Dict[str, Any], media_type: MediaType
     ) -> bool:
         tags = " ".join(str(tag) for tag in (resource.get("tags") or [])).lower()
+        # PanSou also returns movie box sets for identically named TV shows.
+        if media_type == MediaType.TV and re.search(
+            r"(?:系列|全)\s*[一二三四五六七八九十百\d]+\s*部(?:全集|合集|[）)])",
+            str(resource.get("title") or ""),
+        ):
+            return False
         if not tags:
             return True
         has_movie = any(marker in tags for marker in ("电影", "影片", "movie"))

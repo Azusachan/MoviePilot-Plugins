@@ -38,6 +38,21 @@ namespace['parse_rows'] = lambda html, base_url: native_parse_rows(SimpleNamespa
 
 
 class MikanTests(unittest.TestCase):
+    def test_missing_episodes_rank_before_limit(self):
+        tree = ast.parse((SEARCH / "mikan/service.py").read_text(encoding="utf8"))
+        method = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
+                      and n.name == "_limit_candidates")
+        method.decorator_list = []
+        scope = {}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), "service.py", "exec"), scope)
+        limit = scope["_limit_candidates"]
+        rows = [{"episodes": [1]}] * 92 + [{"episodes": [n]} for n in range(11, 23)]
+        query = SimpleNamespace(target_episodes=tuple(range(11, 23)))
+        result = limit(rows, query, 80)
+        self.assertEqual(len(result), 80)
+        self.assertEqual(result[:12], rows[92:])
+        self.assertEqual(limit(rows, SimpleNamespace(), 80), rows[:80])
+
     def test_translated_group_and_embedded_subtitles(self):
         for release, name in [
             ("[喵萌奶茶屋&LoliHouse] 跃动青春 / Skip to Loafer [01-12][简繁日内封]",
